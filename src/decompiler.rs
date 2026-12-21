@@ -829,8 +829,8 @@ fn pool_map(analyzer: &Analyzer) -> BTreeMap<u64, String> {
             PoolKind::Obj => {
                 let vref = ent.value.unwrap_or(0) as u64;
                 // 先按**字符串对象**直接取值：`sref_str` 只认"这个 ref 是字符串"，
-                // 不依赖 cid 编号表（`describe_into` 走的是 cid==93/94 的判断，
-                // 老版本 profile 的 cid 枚举一偏，字符串就被描述成类名 `String`）。
+                // 与 cid 编号表无关（`describe_into` 现在也改为按 profile 的类名反查，
+                // 不再写死 93/94；这里直接取 ref 是更短的路，也顺带绕开 cid 缺失的情况）。
                 if let Some(text) = analyzer.sref_str(vref) {
                     if let Some(lit) = dart_literal(text) {
                         m.insert(off, lit);

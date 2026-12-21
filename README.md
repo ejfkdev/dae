@@ -9,7 +9,7 @@
 [![crates.io downloads](https://img.shields.io/crates/d/dae-rs?label=crates.io%20downloads)](https://crates.io/crates/dae-rs)
 [![GitHub stars](https://img.shields.io/github/stars/ejfkdev/dae)](https://github.com/ejfkdev/dae/stargazers)
 [![Platforms](https://img.shields.io/badge/platforms-linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](#install)
-[![Dart versions](https://img.shields.io/badge/dart-2.7%E2%80%933.14%CE%B2-blue)](#dart-version-support)
+[![Dart versions](https://img.shields.io/badge/dart-2.7%E2%80%933.14.0-blue)](#dart-version-support)
 [![Release CI](https://img.shields.io/github/actions/workflow/status/ejfkdev/dae/release.yml?label=build)](https://github.com/ejfkdev/dae/actions/workflows/release.yml)
 [![Publish CI](https://img.shields.io/github/actions/workflow/status/ejfkdev/dae/publish.yml?label=publish)](https://github.com/ejfkdev/dae/actions/workflows/publish.yml)
 [![Built with ZCode](https://img.shields.io/badge/Built%20with%20ZCode-000000.svg?style=flat&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTE4IiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDI1NiAyMTgiPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMzQuNCAwLjEzMDE1MkwxMTEuNDggMjUuNjAyMkMxMTEuNjY1IDI5LjU2OTkgMTA5LjA1NCAzMi4wMDE5IDEwNC4wNjQgMzIuMDAxOUg2LjM5OTlWMEM2LjM5OTkgMC4xMzAxNDkgMTM0LjQgMC4xMzAxNTIgMTM0LjQgMC4xMzAxNTJaIi8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTI1NiAwLjEzMDEyN0wxMDIuNDAxIDIxNy43MzJIMDBMMTUzLjU5OSAwLjEzMDEyN0gyNTZaIi8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTEyMS42MDEgMjE3LjczMkwxMzkuNjUgMTkyLjEzNEMxNDIuNDY1IDE4OC4xNjYgMTQ3LjA3NiAxODUuNzM0IDE1Mi4wNjcgMTg1LjczNEgyNDkuNjA0VjIxNy43MzZIMTIxLjYwMVYyMTcuNzMyWiIvPjwvc3ZnPg==)](https://zcode.z.ai/)
@@ -20,7 +20,7 @@ Works on any Dart AOT artifact — Flutter release builds, `dart compile exe`, `
 
 ## Features
 
-- **Self-contained & auto-detecting** — all 26 SDK profiles plus **21 compressed-pointer variants** are embedded; the Dart version is matched by snapshot hash and the variant (`compressed-pointers`, i.e. every mobile Flutter build) from the snapshot's own features string, with a structural-probe fallback for custom/Flutter-engine builds. Verified against real shipping apps, not just our own builds:
+- **Self-contained & auto-detecting** — all 27 SDK profiles plus **22 compressed-pointer variants** are embedded; the Dart version is matched by snapshot hash and the variant (`compressed-pointers`, i.e. every mobile Flutter build) from the snapshot's own features string, with a structural-probe fallback for custom/Flutter-engine builds. Verified against real shipping apps, not just our own builds:
 
   - **Android arm64** — Reqable 3.3.4, Lark 3.6.1, ChatGLM 3.11.6, CHSI 3.7.2, Weibo 2.19.6.
     For all five the instructions-table entry count matches aotopsy exactly
@@ -42,7 +42,7 @@ Works on any Dart AOT artifact — Flutter release builds, `dart compile exe`, `
     silently rot.
 - **Decompiles to valid Dart** — lift → CFG → structured emission, not a disassembly dump: loops,
   `if/else`, `break`/`continue`, object-pool literals inlined at their load site, recovered field
-  names as attribution comments. Across 26 artifacts (291 files, 24 497 functions) the output
+  names as attribution comments. Across 27 artifacts (306 files, 25 658 functions) the output
   analyses with **0 `dart analyze` errors**, and on real apps it holds up too — Reqable 3.3.4 at
   97.0% structured (11 237 functions, 1.50 M statements), Lark 3.6.1 at 94.5% (19 555 functions)
   and Weibo 2.19.6 at 90.2% (19 053 functions, 1.62 M statements), all three error-free.
@@ -87,7 +87,7 @@ Works on any Dart AOT artifact — Flutter release builds, `dart compile exe`, `
   is pasteable into the next one.
   See [Progressive mode](#progressive-mode-list-first-decompile-one-thing).
 - **No toolchain required** — one self-contained binary: no Dart SDK, no Flutter install, and the
-  target is never executed, only parsed. Mach-O/ELF/PE parsing and all 47 profiles are built in.
+  target is never executed, only parsed. Mach-O/ELF/PE parsing and all 49 profiles are built in.
 
 ## Install
 
@@ -156,7 +156,7 @@ Struct headers are generated **per target**: `DartThread` from a version × arch
 
 | Range | Status |
 |---|---|
-| 3.0.0 – 3.14β | ✅ verified — full user functions |
+| 3.0.0 – 3.14.0 | ✅ verified — full user functions |
 | 2.15.0 – 2.17.0 | ✅ verified — full user functions |
 | 2.10.4 – 2.14.4 | function names + addresses |
 | 2.7.2 | objects layer only |
@@ -391,10 +391,10 @@ Two further gates exist but are **maintainer-local: they are not in this reposit
 `dart/dart_samples/`, `dart/dart_profiles/` — large binaries and SDK checkouts), so the paths below
 will not resolve in a fresh clone. They are listed so the verification behind a release is visible:
 
-- `scripts/regress_all.sh` — 25-version matrix; the object layer must stay byte-identical to the
+- `scripts/regress_all.sh` — 26-version matrix; the object layer must stay byte-identical to the
   archived reference output.
-- `scripts/check_profiles.sh` — profile freshness; regenerates all 47 committed profiles (26 w64 +
-  21 compressed-pointer variants) from SDK source with `tools/sdk2profile.py` and diffs them, and
+- `scripts/check_profiles.sh` — profile freshness; regenerates all 49 committed profiles (27 w64 +
+  22 compressed-pointer variants) from SDK source with `tools/sdk2profile.py` and diffs them, and
   also fails on an orphan variant or an unexpected variant count. It hard-codes that expected count
   on purpose: "the file is not there, so skip it" is the same false-pass shape the `dart analyze`
   gates above just closed.
@@ -432,7 +432,7 @@ answer.
 * `tests/code_coverage.rs` asserts that *every published function name has a body*. Half of the defect
   it guards — a stale `idx < first_entry` test in `code_size` that cost Reqable 83.8% and Lark 79.1%
   of their function bodies — only manifests when the snapshot's `first_entry_with_code` is non-zero,
-  and that value is **0 in all 26 desktop artifacts, all 25 `regress` archives, and even a freshly
+  and that value is **0 in all 27 desktop artifacts, all 26 `regress` archives, and even a freshly
   built Flutter `android-arm64` `app.so`**, so it cannot be synthesised from the toolchain. With
   Reqable, Lark, ChatGLM, Weibo and CHSI supplied it reaches 29 corpora / 241 699 instruction table
   entries / 130 435 published functions / 0 orphans, and both of its negative controls are sensitive.

@@ -6,7 +6,7 @@ Struct layouts are a separate, compile-time tier: `profiles/struct/*.h` holds th
 
 ## 1. SDK profile (`profiles/sdk/*.json`)
 
-Keyed by `(Dart version, word_size, compressed_pointers)`. All 26 versions in `profiles/sdk/` (1.24.3 → 3.14β), as **47 files** once the 21 compressed-pointer
+Keyed by `(Dart version, word_size, compressed_pointers)`. All 27 versions in `profiles/sdk/` (1.24.3 → 3.14.0), as **49 files** once the 22 compressed-pointer
 variants are counted, are **compiled into the binary**: at runtime `dae` matches the exact version by snapshot version fingerprint (32-byte hash, see `version_hashes.json`); on a miss it runs structural probes against the embedded versions with fill scoring (see `src/profile/detect.rs`). The byte-comparison baseline is `dart-3.3.4-w64-no-compressed.json` (a macOS Flutter app / arm64 / 3.3.4 / no pointer compression / `--obfuscate` — full comparison passed).
 
 Top-level fields (`SdkProfile`; serde definition in `src/profile/mod.rs`):
@@ -27,6 +27,17 @@ Top-level fields (`SdkProfile`; serde definition in `src/profile/mod.rs`):
 | `frida_special_layouts` | special class entries in the frida Classes array (static names + offsets for bool/int/String/List/Map/Closure/Object; key order = output order) |
 | `frida_int_typed_cids` | the 8 integer TypedData cids that carry lenOffset/dataOffset |
 | `class_id_names` | cid → predefined class name (sparse map, from the class_id.h enum + expanded TypedData names) |
+
+**Class ids are not stable across Dart versions.** The `class_id.h` enum is insert-only rather than
+append-only: Dart 3.14.0 inserted `LocalVarDescriptor` at cid 28, shifting every subsequent
+predefined class by +1 (Mint 61→62, Double 62→63, OneByteString 93→94, TypedData start 113→114,
+`num_predefined_cids` 176→177). Any engine code that compares a cid against a literal (`93/94`,
+`89/90`, `60/61`, `176`) therefore points at the wrong class on another version — silently, with the
+parse still succeeding. All such checks go through the profile instead: `SemanticCids`
+(`src/analyzer.rs`, built by reverse-looking-up `class_id_names`) for `pp.txt`/`objs.txt`, and the
+`alloc` / `tagging.num_predefined_cids` / `alloc.typed_data_first` fields for `frida.js`.
+`tests/profile_cids.rs` asserts that every embedded profile's `alloc` cids agree with its
+`class_id_names` and that `SemanticCids` agrees with the profile.
 
 ### 1.1 FormatConfig (`format`)
 
@@ -91,7 +102,7 @@ Two encoding rules from `datastream.h` are easy to get backwards and cost hours:
   (`kEndUnsignedByteMarker = 255 − 127 = 0x80`) — the inverse of standard ULEB128. Encoding a
   length as ULEB128 while searching for it yields plausible-looking false hits.
 
-`check_profiles.sh` regenerates all 47 files (26 versions × word size, plus 21 compressed-pointer
+`check_profiles.sh` regenerates all 49 files (27 versions × word size, plus 22 compressed-pointer
 variants; 2.7/2.10/2.12 predate pointer compression) from SDK source and diffs them, so a
 hand-edited or stale profile fails. It hard-codes the expected compressed-variant count: "the file
 isn't there, so skip it" is the same false-pass shape the analyze gates closed.

@@ -49,14 +49,11 @@ pub fn pp_describe(analyzer: &Analyzer, w: &mut String, ent: &PoolEntry) -> &'st
 
 /// `objs.txt` / `dae objs` 的候选实例：`instance_fields` 里 cid 达到阈值的那些。
 ///
-/// 现代系沿用历史基线 176 阈值（与各版本对拍存档一致）；≤2.14 时代按
-/// `profile.alloc.instance_min`（2.14=152）。
+/// 阈值 = profile 的 `tagging.num_predefined_cids`（用户类 cid 从这里开始）。
+/// 不写死：3.14.0 在 cid 28 插入 `LocalVarDescriptor` 后预定义类数 176→177，
+/// 写死 176 会把 `Never`(cid 176) 当成用户类实例去 dump。
 pub fn obj_candidates(analyzer: &Analyzer) -> Vec<u64> {
-    let imin = if analyzer.profile.format.string_clusters_separate {
-        analyzer.profile.alloc.instance_min
-    } else {
-        176
-    };
+    let imin = analyzer.profile.tagging.num_predefined_cids;
     analyzer
         .iso
         .instance_fields
@@ -187,16 +184,21 @@ fn write_objs(analyzer: &Analyzer, out_dir: &Path) -> Result<usize, String> {
 }
 
 /// describe_obj（pp.txt 对象描述），贴近 blutter dumpInstance。直接写入 w。
+///
+/// 所有类别的判定都走 [`Analyzer::cids`]（由 profile 的 `class_id_names` 反查），
+/// **不写死 cid 编号**：Dart 3.14.0 在 cid 28 插入 `LocalVarDescriptor` 后，
+/// 其后每个预定义类都整体 +1，写死 93/94、89/90、60/61 会全部指到别的类。
 pub fn describe_into(analyzer: &Analyzer, w: &mut String, ref_: u64, depth: usize) {
     let profile = analyzer.profile;
+    let c = &analyzer.cids;
     let cid = analyzer.cid_of_obj(ref_);
     let name = analyzer.sref_str(ref_);
-    match cid {
-        Some(93) | Some(94) if name.is_some() => {
-            let _ = write!(w, "String: \"{}\"", name.unwrap());
+    if let Some(cid) = cid {
+        if let (true, Some(text)) = (c.is_string(cid), name) {
+            let _ = write!(w, "String: \"{}\"", text);
             return;
         }
-        Some(89) | Some(90) => {
+        if c.is_array(cid) {
             if let Some((_ta, data)) = analyzer.iso.array_elements.get(&ref_) {
                 let _ = write!(w, "List({}) [", data.len());
                 for (j, e) in data.iter().enumerate() {
@@ -211,8 +213,7 @@ pub fn describe_into(analyzer: &Analyzer, w: &mut String, ref_: u64, depth: usiz
             w.push_str("List");
             return;
         }
-        Some(86) | Some(88) => {
-            let mcid = cid.unwrap();
+        if c.is_map(cid) {
             if let Some((_mc, data_ref, _used_ref)) = analyzer.iso.map_data.get(&ref_) {
                 if let Some((_ta, data)) = analyzer.iso.array_elements.get(data_ref) {
                     let _ = write!(w, "Map({}) {{", data.len() / 2);
@@ -232,26 +233,26 @@ pub fn describe_into(analyzer: &Analyzer, w: &mut String, ref_: u64, depth: usiz
                     return;
                 }
             }
-            w.push_str(if mcid == 86 { "Map" } else { "Set" });
+            w.push_str(if c.const_map == Some(cid) { "Map" } else { "Set" });
             return;
         }
-        Some(45) => {
+        if c.library_prefix == Some(cid) {
             w.push_str("LibraryPrefix");
             return;
         }
-        Some(46) => {
+        if c.type_args == Some(cid) {
             w.push_str("TypeArguments");
             return;
         }
-        Some(48) => {
+        if c.type_ == Some(cid) {
             let _ = write!(w, "Type: {}", name.unwrap_or_default());
             return;
         }
-        Some(51) => {
+        if c.type_param == Some(cid) {
             let _ = write!(w, "TypeParameter: {}", name.unwrap_or_default());
             return;
         }
-        Some(60) => {
+        if cid == c.mint {
             let mv = if ref_ <= analyzer.num_base {
                 analyzer.vm.mint_values.get(&ref_).copied()
             } else {
@@ -263,50 +264,43 @@ pub fn describe_into(analyzer: &Analyzer, w: &mut String, ref_: u64, depth: usiz
             }
             return;
         }
-        Some(61) => {
+        if c.double == Some(cid) {
             w.push_str("double");
             return;
         }
-        Some(56) => {
+        if c.closure == Some(cid) {
             w.push_str("Closure");
             return;
         }
-        Some(7) => {
+        if cid == c.function {
             let _ = write!(w, "Function: {}", name.unwrap_or_default());
             return;
         }
-        Some(18) => {
+        if c.code == Some(cid) {
             w.push_str("Stub");
             return;
         }
-        Some(11) => {
+        if c.field == Some(cid) {
             let _ = write!(w, "Field: {}", name.unwrap_or_default());
             return;
         }
-        Some(37) => {
+        if c.subtype_cache == Some(cid) {
             w.push_str("SubtypeTestCache");
             return;
         }
-        Some(66) => {
+        if c.record == Some(cid) {
             w.push_str("Record");
             return;
         }
-        Some(c) if c >= 176 => {
-            w.push_str(&instance_block(analyzer, ref_, c, depth));
+        if cid >= c.predef {
+            w.push_str(&instance_block(analyzer, ref_, cid, depth));
             return;
         }
-        _ => {}
-    }
-    if let Some(c) = cid {
-        if c < profile.tagging.num_predefined_cids {
-            if let Some(n) = profile.class_id_names.get(&c.to_string()) {
-                w.push_str(n);
-                return;
-            }
-            w.push('?');
+        if let Some(n) = profile.class_id_names.get(&cid.to_string()) {
+            w.push_str(n);
             return;
         }
-        let _ = write!(w, "Obj!{}", name.unwrap_or("?"));
+        w.push('?');
         return;
     }
     let _ = write!(w, "Obj!{}", name.unwrap_or("?"));
@@ -342,89 +336,90 @@ fn field_into(analyzer: &Analyzer, w: &mut String, kind: &str, v: i64, depth: us
         return None;
     }
     let v = v as u64;
+    let c = &analyzer.cids;
     let cid = analyzer.cid_of_obj(v);
     let s = analyzer.sref_str(v);
-    if matches!(cid, Some(93) | Some(94)) {
-        if let Some(s) = s {
-            let _ = write!(w, "\"{s}\"");
-            return None;
-        }
-        // 无字符串内容但 cid 是字符串类：走下方通用 ref 输出（参考实现即如此）
-    }
-    if matches!(cid, Some(89) | Some(90)) {
-        if let Some((_ta, data)) = analyzer.iso.array_elements.get(&v) {
-            let _ = write!(w, "List({}) [", data.len());
-            for (j, e) in data.iter().enumerate() {
-                if j > 0 {
-                    w.push_str(", ");
-                }
-                field_into_or_null(analyzer, w, "ref", *e as i64, depth + 1);
-            }
-            w.push(']');
-            return None;
-        }
-        w.push_str("List");
-        return None;
-    }
-    if cid == Some(60) {
-        let mv = if v <= analyzer.num_base {
-            analyzer.vm.mint_values.get(&v).copied()
-        } else {
-            analyzer.iso.mint_values.get(&v).copied()
-        };
-        match mv {
-            Some(mv) => w.push_str(&hex_py(mv)),
-            None => w.push_str("int"),
-        }
-        return None;
-    }
-    if cid == Some(61) {
-        w.push_str("double");
-        return None;
-    }
-    if matches!(cid, Some(86) | Some(88)) {
-        if let Some((_mc, data_ref, _used_ref)) = analyzer.iso.map_data.get(&v) {
-            if let Some((_ta, data)) = analyzer.iso.array_elements.get(data_ref) {
-                let n = data.len() / 2;
-                let mut written = 0usize;
-                let _ = write!(w, "Map({n}) {{");
-                let mut j = 0usize;
-                while j + 1 < data.len() && j < n * 2 {
-                    if written > 0 {
-                        w.push_str(", ");
-                    }
-                    field_into_or_null(analyzer, w, "ref", data[j] as i64, depth + 1);
-                    w.push_str(": ");
-                    field_into_or_null(analyzer, w, "ref", data[j + 1] as i64, depth + 1);
-                    written += 1;
-                    j += 2;
-                }
-                if written == 0 {
-                    // 修正开头 "Map(n) {" 为 "Map(0) { }"（对齐 python 的 pairs 空分支）
-                    w.truncate(w.len() - format!("Map({n}) {{").len());
-                    w.push_str("Map(0) { }");
-                } else {
-                    w.push('}');
-                }
+    if let Some(cid) = cid {
+        if c.is_string(cid) {
+            if let Some(s) = s {
+                let _ = write!(w, "\"{s}\"");
                 return None;
             }
+            // 无字符串内容但 cid 是字符串类：走下方通用 ref 输出（参考实现即如此）
         }
-        w.push_str("Map");
-        return None;
-    }
-    if let Some(c) = cid {
-        if c >= 176 {
+        if c.is_array(cid) {
+            if let Some((_ta, data)) = analyzer.iso.array_elements.get(&v) {
+                let _ = write!(w, "List({}) [", data.len());
+                for (j, e) in data.iter().enumerate() {
+                    if j > 0 {
+                        w.push_str(", ");
+                    }
+                    field_into_or_null(analyzer, w, "ref", *e as i64, depth + 1);
+                }
+                w.push(']');
+                return None;
+            }
+            w.push_str("List");
+            return None;
+        }
+        if cid == c.mint {
+            let mv = if v <= analyzer.num_base {
+                analyzer.vm.mint_values.get(&v).copied()
+            } else {
+                analyzer.iso.mint_values.get(&v).copied()
+            };
+            match mv {
+                Some(mv) => w.push_str(&hex_py(mv)),
+                None => w.push_str("int"),
+            }
+            return None;
+        }
+        if c.double == Some(cid) {
+            w.push_str("double");
+            return None;
+        }
+        if c.is_map(cid) {
+            if let Some((_mc, data_ref, _used_ref)) = analyzer.iso.map_data.get(&v) {
+                if let Some((_ta, data)) = analyzer.iso.array_elements.get(data_ref) {
+                    let n = data.len() / 2;
+                    let mut written = 0usize;
+                    let _ = write!(w, "Map({n}) {{");
+                    let mut j = 0usize;
+                    while j + 1 < data.len() && j < n * 2 {
+                        if written > 0 {
+                            w.push_str(", ");
+                        }
+                        field_into_or_null(analyzer, w, "ref", data[j] as i64, depth + 1);
+                        w.push_str(": ");
+                        field_into_or_null(analyzer, w, "ref", data[j + 1] as i64, depth + 1);
+                        written += 1;
+                        j += 2;
+                    }
+                    if written == 0 {
+                        // 修正开头 "Map(n) {" 为 "Map(0) { }"（对齐 python 的 pairs 空分支）
+                        w.truncate(w.len() - format!("Map({n}) {{").len());
+                        w.push_str("Map(0) { }");
+                    } else {
+                        w.push('}');
+                    }
+                    return None;
+                }
+            }
+            w.push_str("Map");
+            return None;
+        }
+        if cid >= c.predef {
             let _ = write!(
                 w,
                 "Obj!{}@{}",
                 analyzer
                     .cname_by_cid
-                    .get(&(c as i64))
+                    .get(&(cid as i64))
                     .map(|s| s.as_str())
                     .unwrap_or("?"),
                 hex_noprefix(v as i64)
             );
-            return Some(c as i64);
+            return Some(cid as i64);
         }
     }
     if let Some(s) = s {
@@ -463,11 +458,12 @@ pub fn instance_block(analyzer: &Analyzer, ref_: u64, cid: u64, depth: usize) ->
         .map(|(_, vals)| vals.iter().collect())
         .unwrap_or_default();
 
-    // 父类链：直接父类 → 祖类 → … → 44
+    // 父类链：直接父类 → 祖类 → … → Instance
+    let instance_cid = analyzer.cids.instance.unwrap_or(cid);
     let mut chain = vec![cid];
     let mut p = analyzer.parent_of.get(&(cid as i64)).copied().unwrap_or(0) as u64;
     let mut seen: std::collections::BTreeSet<u64> = chain.iter().copied().collect();
-    while p != 0 && p != 44 && seen.insert(p) {
+    while p != 0 && p != instance_cid && seen.insert(p) {
         chain.push(p);
         p = analyzer.parent_of.get(&(p as i64)).copied().unwrap_or(0) as u64;
     }

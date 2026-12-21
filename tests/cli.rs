@@ -626,7 +626,7 @@ fn platform_register_aliases_are_self_consistent() {
 /// `#if defined(DART_COMPRESSED_POINTERS)` 包着的条件字段，而且是 `Thread` 里唯一一个；
 /// 压缩指针＝**每一个移动端 Flutter 产物**，所以不补就意味着从 `write_barrier_mask` 之后
 /// 所有字段整体错位 8 字节，用户在 IDA 里按结构体读线程字段会全错。
-/// 仓库里 48 份头文件对此不一致（2.13.4–2.19.6 已含 `heap_base`，其余不含），
+/// 仓库里 50 份头文件对此不一致（2.13.4–2.19.6 已含 `heap_base`，其余不含），
 /// 所以规则是「目标压缩 **且** 头里没有」才插——已含的必须**原样不动**（幂等）。
 ///
 /// ## 三处代码实测把这条钉死了（dart 3.3.4 / Reqable，压缩指针）

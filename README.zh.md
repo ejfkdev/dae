@@ -9,7 +9,7 @@
 [![crates.io downloads](https://img.shields.io/crates/d/dae-rs?label=crates.io%20downloads)](https://crates.io/crates/dae-rs)
 [![GitHub stars](https://img.shields.io/github/stars/ejfkdev/dae)](https://github.com/ejfkdev/dae/stargazers)
 [![Platforms](https://img.shields.io/badge/platforms-linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](#安装)
-[![Dart versions](https://img.shields.io/badge/dart-2.7%E2%80%933.14%CE%B2-blue)](#dart-版本支持)
+[![Dart versions](https://img.shields.io/badge/dart-2.7%E2%80%933.14.0-blue)](#dart-版本支持)
 [![Release CI](https://img.shields.io/github/actions/workflow/status/ejfkdev/dae/release.yml?label=build)](https://github.com/ejfkdev/dae/actions/workflows/release.yml)
 [![Publish CI](https://img.shields.io/github/actions/workflow/status/ejfkdev/dae/publish.yml?label=publish)](https://github.com/ejfkdev/dae/actions/workflows/publish.yml)
 [![Built with ZCode](https://img.shields.io/badge/Built%20with%20ZCode-000000.svg?style=flat&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTE4IiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDI1NiAyMTgiPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMzQuNCAwLjEzMDE1MkwxMTEuNDggMjUuNjAyMkMxMTEuNjY1IDI5LjU2OTkgMTA5LjA1NCAzMi4wMDE5IDEwNC4wNjQgMzIuMDAxOUg2LjM5OTlWMEM2LjM5OTkgMC4xMzAxNDkgMTM0LjQgMC4xMzAxNTIgMTM0LjQgMC4xMzAxNTJaIi8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTI1NiAwLjEzMDEyN0wxMDIuNDAxIDIxNy43MzJIMDBMMTUzLjU5OSAwLjEzMDEyN0gyNTZaIi8+PHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTEyMS42MDEgMjE3LjczMkwxMzkuNjUgMTkyLjEzNEMxNDIuNDY1IDE4OC4xNjYgMTQ3LjA3NiAxODUuNzM0IDE1Mi4wNjcgMTg1LjczNEgyNDkuNjA0VjIxNy43MzZIMTIxLjYwMVYyMTcuNzMyWiIvPjwvc3ZnPg==)](https://zcode.z.ai/)
@@ -20,7 +20,7 @@
 
 ## 特性
 
-- **开箱即用、自动识别**——26 份 SDK profile + **21 份压缩指针变体**内嵌进二进制；按快照哈希匹配版本，变体（`compressed-pointers`，即所有移动端 Flutter 构建）按快照自带的 features 串自动选中，自定义/Flutter 引擎构建走结构探针兜底。验证用的是**真实上线应用**，不只是我们自己编的样本：
+- **开箱即用、自动识别**——27 份 SDK profile + **22 份压缩指针变体**内嵌进二进制；按快照哈希匹配版本，变体（`compressed-pointers`，即所有移动端 Flutter 构建）按快照自带的 features 串自动选中，自定义/Flutter 引擎构建走结构探针兜底。验证用的是**真实上线应用**，不只是我们自己编的样本：
 
   - **Android arm64**——Reqable 3.3.4、飞书 3.6.1、ChatGLM 3.11.6、学信网 3.7.2、微博 2.19.6。
     五个产物的指令表表项数与 aotopsy **完全一致**（57 960 / 79 327 / 30 782 / 19 752 / 22 623），
@@ -39,7 +39,7 @@
     链路一旦悄悄退化就会失败。
 - **反编译产出合法 Dart**——lift → CFG → 结构化发射，不是反汇编转储：循环、`if/else`、
   `break`/`continue`、对象池字面量在其载入处内联、恢复出的字段名以归属注释形式标注。
-  26 份语料（291 个文件、24 497 个函数）的产物 **`dart analyze` 错误为 0**；真机应用同样站得住——
+  27 份语料（306 个文件、25 658 个函数）的产物 **`dart analyze` 错误为 0**；真机应用同样站得住——
   Reqable 3.3.4 结构化 97.0%（11 237 个函数、150 万条语句）、飞书 3.6.1 结构化 94.5%
   （19 555 个函数）、微博 2.19.6 结构化 90.2%（19 053 个函数、162 万条语句），三者均 0 错误。
   **每一条条件分支边都有着落**：分支体要么被结构化进 `if`、要么从已发射过的共享块**尾复制**回来、
@@ -76,7 +76,7 @@
   上千个文件。每条命令的输出都能直接抄进下一条。
   见[渐进式](#渐进式先查清单再定点反编译)。
 - **不需要工具链**——单个自足二进制：无需 Dart SDK、无需装 Flutter，且**从不运行目标程序**，
-  只解析它。Mach-O/ELF/PE 解析与全部 47 份 profile 都内嵌在二进制里。
+  只解析它。Mach-O/ELF/PE 解析与全部 49 份 profile 都内嵌在二进制里。
 
 ## 安装
 
@@ -145,7 +145,7 @@ export done -> /绝对路径/to/out:
 
 | 范围 | 状态 |
 |---|---|
-| 3.0.0 – 3.14β | ✅ 已验证——完整用户函数 |
+| 3.0.0 – 3.14.0 | ✅ 已验证——完整用户函数 |
 | 2.15.0 – 2.17.0 | ✅ 已验证——完整用户函数 |
 | 2.10.4 – 2.14.4 | 函数名 + 地址 |
 | 2.7.2 | 仅对象层 |
@@ -345,9 +345,9 @@ usage 文本，里面一条 `error - ` 都没有，朴素解析器会读成「0 
 SDK 检出）一起被 gitignore，所以下面这些路径**在新克隆的仓库里不存在**。列出来只是让发版背后的
 验证过程可见：
 
-- `scripts/regress_all.sh` —— 25 版本矩阵；对象层必须与存档参考输出逐字节一致。
+- `scripts/regress_all.sh` —— 26 版本矩阵；对象层必须与存档参考输出逐字节一致。
 - `scripts/check_profiles.sh` —— profile 新鲜度；用 `tools/sdk2profile.py` 从 SDK 源码重新生成
-  全部 47 份落盘 profile（26 份 w64 + 21 份压缩指针变体）并对拍，孤儿变体或变体数不符预期
+  全部 49 份落盘 profile（27 份 w64 + 22 份压缩指针变体）并对拍，孤儿变体或变体数不符预期
   同样失败。它**故意**把应有时数写死：「文件不在就跳过」正是上面 `dart analyze` 门禁刚堵掉的
   那类假通过形态。
 
@@ -380,8 +380,8 @@ DAE_TRUTH_ANDROID_SO=/path/to/libapp.so[,/path/to/another.so] \
 
 * `tests/code_coverage.rs` 断言「每个已发布的函数名都必须有函数体」。它看守的缺陷有一半
   ——`code_size` 里残留的 `idx < first_entry` 判断，曾让 Reqable 83.8%、飞书 79.1% 的函数
-  只剩名字——只在快照的 `first_entry_with_code` 非 0 时才发作，而这个值在**26 份桌面产物、
-  25 份 regress 存档、乃至本机现编的 Flutter `android-arm64` `app.so` 上全是 0**，
+  只剩名字——只在快照的 `first_entry_with_code` 非 0 时才发作，而这个值在**27 份桌面产物、
+  26 份 regress 存档、乃至本机现编的 Flutter `android-arm64` `app.so` 上全是 0**，
   所以**没法用工具链合成出这种语料**。给足 Reqable、飞书、ChatGLM、微博、学信网后，扫描达到
   29 份语料 / 241 699 条指令表表项 / 130 435 个已发布函数 / **孤儿 0**，两个负对照都敏感。
   另一半缺陷（Dart 2.12–2.15 合并字节相同的 `Instructions`）**仓库自带语料就能覆盖**。

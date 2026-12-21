@@ -57,7 +57,7 @@ fn build_object_pool(analyzer: &Analyzer) -> String {
 /// SDK `runtime/vm/thread.h` 里 `heap_base_` 是 `#if defined(DART_COMPRESSED_POINTERS)`
 /// 包着的**条件字段**，而且是 `Thread` 里唯一一个（3.3.4 与 3.13.0 各只有 3 处该宏，
 /// 另两处是访问器方法）。所以压缩构建里它之后的每个字段都比非压缩布局晚 8 字节。
-/// 仓库里 48 份头文件对此**不一致**：2.13.4–2.19.6 已含 `heap_base`，其余不含。
+/// 仓库里 50 份头文件对此**不一致**：2.13.4–2.19.6 已含 `heap_base`，其余不含。
 /// 规则因此是「目标压缩 **且** 头里没有」才插——已经有就不动
 /// （weibo 是 dart 2.19.6 压缩构建、头里已有 `heap_base`@0x48，其屏障表装载
 /// `[x26,#0x248]` 在头里正是 `write_barrier_entry_point`，两端对得上）。

@@ -1690,7 +1690,7 @@ fn cmd_members(
 // 能在 `type_cids` 里解出 cid，其余 11 个都不是 Type 对象的 ref；把别名挪到 11 得到
 // `_WindowControllerMixin`，对 `App` 同样是错的。所以要么 super 不在这 13 个 ref 里，
 // 要么 Type 簇的 `type_class_id=(flags>>4)&cid_tag_mask` 这个解码不对——两者都要对着
-// Dart SDK 源码核，并重验 47 份 profile 与 25 份对拍存档，是独立的一轮工作。
+// Dart SDK 源码核，并重验 49 份 profile 与 25 份对拍存档，是独立的一轮工作。
 //
 // ⚠️ 连带影响（**已发布产物里的既有问题，不是本轮引入**）：同一个 `parent_of` 还喂给
 // `frida.js` 的 `sid` 字段与 `ppobjs::instance_block` 的祖先字段分组，所以那两处现在也是错的
@@ -2440,8 +2440,8 @@ pub fn help(lang: Lang) -> String {
         h,
         "{}",
         t(
-            "支持 Dart 2.7–3.14β；容器 Mach-O / ELF / PE；架构 x64 / arm64。",
-            "Supports Dart 2.7-3.14b; containers Mach-O, ELF and PE; architectures x64 and arm64."
+            "支持 Dart 2.7–3.14.0；容器 Mach-O / ELF / PE；架构 x64 / arm64。",
+            "Supports Dart 2.7-3.14.0; containers Mach-O, ELF and PE; architectures x64 and arm64."
         )
     );
     let _ = writeln!(h, "https://github.com/ejfkdev/dae");
@@ -2571,8 +2571,8 @@ pub fn help(lang: Lang) -> String {
         let _ = writeln!(h, "  {flag:<26}{}", t(zh_desc, en_desc));
     };
     opt(&mut h, "--sdk-profile PATH",
-        "指定 SDK Profile（默认：内嵌 26 版，按快照版本指纹识别）",
-        "SDK profile to use (default: 26 embedded, detected by fingerprint)");
+        "指定 SDK Profile（默认：内嵌 27 版，按快照版本指纹识别）",
+        "SDK profile to use (default: 27 embedded, detected by fingerprint)");
     opt(&mut h, "--platform-profile PATH",
         "指定平台 Profile（默认：按容器与架构选择）",
         "platform profile to use (default: by container and architecture)");

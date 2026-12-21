@@ -1913,13 +1913,13 @@ fn parse_disasm(od: &str) -> Vec<(u64, String, String)> {
 }
 
 /// 读某版本 `DartThread` 布局头文件，返回「字段序号 → 字段名」。
-/// 48 份头文件实测**每行都是 `__int64 <name>;`**（没有第二种类型），故 offset = 序号 × 8；
+/// 50 份头文件实测**每行都是 `__int64 <name>;`**（没有第二种类型），故 offset = 序号 × 8；
 /// 该换算还与带**显式 offset** 的 `dart_struct_fields-*.json` 逐字段对过账
 /// （约 1.4 万次比对、0 处不一致）。
 /// ⚠️ `compressed` 必须传目标产物的真实取值。SDK `runtime/vm/thread.h` 里 `heap_base_` 是
 /// `#if defined(DART_COMPRESSED_POINTERS)` 包着的**唯一**条件字段，位于 `write_barrier_mask_`
 /// 与 `top_` 之间；压缩指针构建（＝每个移动端 Flutter 产物）里它之后的字段全部晚 8 字节。
-/// 仓库里 48 份头文件对此**不一致**（2.13.4–2.19.6 的 14 份已含 `heap_base`，其余 34 份没有），
+/// 仓库里 50 份头文件对此**不一致**（2.13.4–2.19.6 的 14 份已含 `heap_base`，其余 36 份没有），
 /// 所以规则是「目标压缩 **且** 头里没有」才插一个——与生产代码
 /// `export/struct_hdr.rs::with_heap_base` 同一条规则，但**在这里独立实现一遍**：
 /// 门禁若直接调生产函数，这一步就不再是独立来源了。

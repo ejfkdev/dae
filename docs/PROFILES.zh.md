@@ -7,8 +7,8 @@
 
 ## 1. SDK Profile（`profiles/sdk/*.json`）
 
-标识为 `(Dart 版本, word_size, compressed_pointers)`。`profiles/sdk/` 内 26 个版本（算上 21 份压缩指针变体共 **47 份文件**）
-（1.24.3 → 3.14β）**全部编译进二进制**：`dae` 运行时按快照版本指纹（32B hash，
+标识为 `(Dart 版本, word_size, compressed_pointers)`。`profiles/sdk/` 内 27 个版本（算上 22 份压缩指针变体共 **49 份文件**）
+（1.24.3 → 3.14.0）**全部编译进二进制**：`dae` 运行时按快照版本指纹（32B hash，
 见 `version_hashes.json`）精确命中，未命中时对嵌入版本做结构探针 + fill 决胜
 （见 `src/profile/detect.rs`）。全量对拍基准版本为 `dart-3.3.4-w64-no-compressed.json`
 （a macOS Flutter app / arm64 / 3.3.4 / 无压缩指针 / --obfuscate 全量对拍通过）。
@@ -31,6 +31,15 @@
 | `frida_special_layouts` | frida Classes 数组特殊类条目（bool/int/String/List/Map/Closure/Object 的静态名+偏移；键序即输出序） |
 | `frida_int_typed_cids` | 带 lenOffset/dataOffset 的 8 个整数 TypedData cid |
 | `class_id_names` | cid → 预定义类名（稀疏 map，来自 class_id.h 枚举 + TypedData 展开名） |
+
+**类 id 跨版本不是稳定的。** `class_id.h` 的枚举是「中间插入」而非「末尾追加」：Dart 3.14.0 在
+cid 28 插入了 `LocalVarDescriptor`，其后每个预定义类都整体 +1（Mint 61→62、Double 62→63、
+OneByteString 93→94、TypedData 起点 113→114、`num_predefined_cids` 176→177）。所以引擎代码里
+任何拿 cid 与字面量比较的地方（`93/94`、`89/90`、`60/61`、`176`）到了另一个版本就指向错的类
+——而且解析照常成功、warnings 为 0。这类判断现在全部走 profile：`pp.txt`/`objs.txt` 用
+`SemanticCids`（`src/analyzer.rs`，由 `class_id_names` 反查得到），`frida.js` 用 `alloc` /
+`tagging.num_predefined_cids` / `alloc.typed_data_first`。`tests/profile_cids.rs` 断言内嵌的每份
+profile 的 `alloc` cid 与 `class_id_names` 一致、且 `SemanticCids` 与 profile 一致。
 
 ### 1.1 FormatConfig（`format`）
 
@@ -94,7 +103,7 @@
   （`kEndUnsignedByteMarker = 255 − 127 = 0x80`）——与标准 ULEB128 **相反**。
   按 ULEB128 编码去反查长度会搜到看似合理的假命中。
 
-`check_profiles.sh` 会从 SDK 源码重新生成全部 **47 份** profile（26 个版本 × 字宽，外加 21 份
+`check_profiles.sh` 会从 SDK 源码重新生成全部 **49 份** profile（27 个版本 × 字宽，外加 22 份
 压缩指针变体；2.7/2.10/2.12 早于指针压缩故无变体）并与落盘文件对拍，手改或陈旧的 profile 会失败。
 它把压缩变体的应有时数写死：「文件不在就跳过」正是 analyze 门禁刚堵掉的那类假通过形态。
 

@@ -1052,7 +1052,7 @@ has three occurrences of the macro; the other two are accessor methods). Compres
 every mobile Flutter build, so on those targets every field after `write_barrier_mask_` sits 8 bytes
 later than the non-compressed layout.
 
-The 48 headers in `profiles/struct/` are **inconsistent about this**: 2.13.4 through 2.19.6 (14 files)
+The 50 headers in `profiles/struct/` are **inconsistent about this**: 2.13.4 through 2.19.6 (14 files)
 already contain `heap_base`, the other 34 do not. dae used them verbatim for both the shipped
 `DartThread` struct and the thread-field lookup behind stub naming, with no compression handling.
 
@@ -1094,7 +1094,7 @@ move at all (77,071 and 108,194), while Reqable went 31,625 -> **40,548**, Lark 
 and ChatGLM 127,663 -> **142,415**. All five still `dart analyze` clean.
 
 Gate `dart_thread_struct_gets_heap_base_only_for_compressed` needs no corpus: it runs the shipped
-transformation over all 48 headers in both compression states and asserts the non-compressed output
+transformation over all 50 headers in both compression states and asserts the non-compressed output
 is byte-identical to the input, the compressed output has exactly one `heap_base` immediately after
 `write_barrier_mask`, `top` moves by exactly one field only when an insertion happened, headers that
 already had it are unchanged, and no other field's order moves. 34 files need the insertion, 14 are
@@ -1266,7 +1266,7 @@ end in `_entry_point`, and CamelCasing the stem: `WriteBarrierStub_x0` on 3.13.0
 profile says they are different. Nothing about the barrier's *semantics* is claimed, and the register
 suffix claims only "this variant forwards that register" -- a one-to-one form-to-name mapping.
 
-The `offset = field_index * 8` step is measured, not assumed: all **48** layout headers (24 versions x
+The `offset = field_index * 8` step is measured, not assumed: all **50** layout headers (25 versions x
 arm64/x64) contain nothing but `__int64 <name>;` lines, and the derived offsets were cross-checked
 field by field against the `dart_struct_fields-*.json` tables that carry **explicit** offsets
 (~14k comparisons, **0 mismatches**).

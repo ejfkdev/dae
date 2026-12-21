@@ -545,6 +545,7 @@ pub const SDK_PROFILES: &[(&str, &str)] = &[
     ("dart/3.12.2", include_str!("../../profiles/sdk/dart-3.12.2-w64-no-compressed.json")),
     ("dart/3.13.0", include_str!("../../profiles/sdk/dart-3.13.0-w64-no-compressed.json")),
     ("dart/3.14.0-95.1.beta", include_str!("../../profiles/sdk/dart-3.14.0-95.1.beta-w64-no-compressed.json")),
+    ("dart/3.14.0", include_str!("../../profiles/sdk/dart-3.14.0-w64-no-compressed.json")),
     ("dart/2.7.2", include_str!("../../profiles/sdk/dart-2.7.2-w64-no-compressed.json")),
     ("dart/2.10.4", include_str!("../../profiles/sdk/dart-2.10.4-w64-no-compressed.json")),
     ("dart/2.12.4", include_str!("../../profiles/sdk/dart-2.12.4-w64-no-compressed.json")),
@@ -577,6 +578,7 @@ pub const SDK_PROFILES: &[(&str, &str)] = &[
     ("dart/3.12.2", include_str!("../../profiles/sdk/dart-3.12.2-w32-compressed.json")),
     ("dart/3.13.0", include_str!("../../profiles/sdk/dart-3.13.0-w32-compressed.json")),
     ("dart/3.14.0-95.1.beta", include_str!("../../profiles/sdk/dart-3.14.0-95.1.beta-w32-compressed.json")),
+    ("dart/3.14.0", include_str!("../../profiles/sdk/dart-3.14.0-w32-compressed.json")),
 ];
 
 /// Profile 变体标签。同一 SDK 版本可以有多个变体：桌面/无压缩指针（默认）与

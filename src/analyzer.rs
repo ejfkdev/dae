@@ -26,6 +26,98 @@ pub struct FuncEntry {
     pub idx: usize,
 }
 
+/// 语义角色 → cid。全部由 profile 的 `class_id_names` / `alloc` 反查得到，
+/// 不写死编号：Dart 3.14.0 在 cid 28 插入 `LocalVarDescriptor` 后，其后每个
+/// 预定义类的 cid 都整体 +1，任何写死的 93/94、89/90、60/61 都会指到别的类。
+#[derive(Debug, Clone, Default)]
+pub struct SemanticCids {
+    /// 字符串类（String/OneByteString/TwoByteString；压缩构建是 string_cids）
+    pub strings: Vec<u64>,
+    /// 数组类（Array、ImmutableArray）
+    pub arrays: Vec<u64>,
+    /// 映射/集合的常量形式（ConstMap、ConstSet）——`map_data` 就挂在这两个 cid 上
+    pub maps: Vec<u64>,
+    /// ConstMap 的 cid（map 缺数据时用来区分 Map/Set 文案）
+    pub const_map: Option<u64>,
+    pub mint: u64,
+    pub double: Option<u64>,
+    pub closure: Option<u64>,
+    pub library_prefix: Option<u64>,
+    pub type_args: Option<u64>,
+    pub type_: Option<u64>,
+    pub type_param: Option<u64>,
+    pub function: u64,
+    pub code: Option<u64>,
+    pub field: Option<u64>,
+    pub subtype_cache: Option<u64>,
+    pub record: Option<u64>,
+    /// 用户类实例的起始 cid（`num_predefined_cids`；≥ 它的 cid 是用户类）
+    pub predef: u64,
+    /// `Instance` 基类 cid（父类链的终点）
+    pub instance: Option<u64>,
+}
+
+impl SemanticCids {
+    pub fn from_profile(p: &SdkProfile) -> Self {
+        // class_id_names 是 cid -> 名；反查名字到 cid。名字在表内唯一（TypedData 展开名除外）。
+        let mut by_name: std::collections::HashMap<&str, u64> = std::collections::HashMap::new();
+        for (k, v) in &p.class_id_names {
+            if let Ok(c) = k.parse::<u64>() {
+                by_name.entry(v.as_str()).or_insert(c);
+            }
+        }
+        let get = |n: &str| by_name.get(n).copied();
+        let mut strings: Vec<u64> = vec![
+            p.alloc.string_cid,
+            p.alloc.one_byte_string_cid,
+            p.alloc.two_byte_string_cid,
+        ];
+        strings.extend(p.alloc.string_cids.iter().copied());
+        strings.sort_unstable();
+        strings.dedup();
+        let arrays: Vec<u64> = ["Array", "ImmutableArray"]
+            .iter()
+            .filter_map(|n| get(n))
+            .collect();
+        let maps: Vec<u64> = ["ConstMap", "ConstSet"]
+            .iter()
+            .filter_map(|n| get(n))
+            .collect();
+        Self {
+            strings,
+            arrays,
+            maps,
+            const_map: get("ConstMap"),
+            mint: p.alloc.mint_cid,
+            double: get("Double"),
+            closure: get("Closure"),
+            library_prefix: get("LibraryPrefix"),
+            type_args: get("TypeArguments"),
+            type_: get("Type"),
+            type_param: get("TypeParameter"),
+            function: p.alloc.function_cid,
+            code: get("Code"),
+            field: get("Field"),
+            subtype_cache: get("SubtypeTestCache"),
+            record: get("Record"),
+            predef: p.tagging.num_predefined_cids,
+            instance: Some(p.alloc.instance_cid),
+        }
+    }
+    #[inline]
+    pub fn is_string(&self, cid: u64) -> bool {
+        self.strings.contains(&cid)
+    }
+    #[inline]
+    pub fn is_array(&self, cid: u64) -> bool {
+        self.arrays.contains(&cid)
+    }
+    #[inline]
+    pub fn is_map(&self, cid: u64) -> bool {
+        self.maps.contains(&cid)
+    }
+}
+
 
 /// DART_AOT_TIMINGS=1 时打印阶段耗时（性能调优辅助）
 #[inline]
@@ -73,6 +165,8 @@ pub struct Analyzer<'a> {
     /// (类名, 字节偏移) → 字段名。只收「实例字段」——字索引落在 owner 类
     /// nfo 区间内的那些；static 字段存的是 field_id（不在区间内），不入表。
     pub field_by_class_off: BTreeMap<(String, u64), String>,
+    /// 语义角色 → cid（由 profile 反查，见 [`SemanticCids`]）
+    pub cids: SemanticCids,
 }
 
 /// 具名字段的一行（CLI `dae fields` 与 `text/fields.txt` 共用同一份形状）。
@@ -246,6 +340,7 @@ impl<'a> Analyzer<'a> {
             warnings,
             fields_rec: Vec::new(),
             field_by_class_off: BTreeMap::new(),
+            cids: SemanticCids::from_profile(profile),
             fingerprint: crate::engine::snapshot::read_fingerprint(data, vm_off as usize),
         };
         a.build_fields();
@@ -829,16 +924,12 @@ impl<'a> Analyzer<'a> {
     /// TypedData 整数类带 lenOffset/dataOffset，其余预定义类 {id,name}，
     /// 用户类带 fbitmap/sid/size/argOffset。
     pub fn class_entry_string(&self, cid: i64, entry: Option<(u64, ClassRec)>) -> Option<String> {
-        // frida 布局阈值：现代系（2.15+）沿用历史基线硬编码（176/113..168，与各版本
-        // 已对拍存档逐字节一致）；≤2.14 时代按 profile 实际值驱动
-        let legacy = self.profile.format.string_clusters_separate;
-        let predef = if legacy { self.profile.alloc.instance_min as i64 } else { 176 };
-        let tlo = if legacy {
-            self.profile.alloc.typed_data_first as i64
-        } else {
-            113
-        };
-        let thi = if legacy { tlo + self.profile.alloc.typed_data_count as i64 } else { 169 };
+        // frida 布局阈值一律取 profile 的值：Dart 3.14.0 在 cid 28 插入
+        // LocalVarDescriptor 后，预定义类数 176→177、TypedData 起点 113→114；
+        // 写死 176/113 会把 Never 当用户类、把 TypedData 区间整体错位一格。
+        let predef = self.profile.tagging.num_predefined_cids as i64;
+        let tlo = self.profile.alloc.typed_data_first as i64;
+        let thi = tlo + self.profile.alloc.typed_data_count as i64;
         if entry.is_none() {
             if cid < predef {
                 return self

@@ -1,4 +1,4 @@
-//! DartThread 精确布局表（24 版 × arm64/x64），由 tools/gen_dart_struct.py 生成并写入
+//! DartThread 精确布局表（25 版 × arm64/x64），由 tools/gen_dart_struct.py 生成并写入
 //! 该 .rs 文件。每条返回对应 (abi, arch) 的 `typedef struct DartThread {...} DartThread;`。
 //! 未覆盖的版本/架构（如 1.24.3、2.0.0、arm、riscv）返回 None，由调用方回退到静态模板。
 
@@ -35,6 +35,8 @@ pub fn dart_thread(abi: &str, arch: &str) -> Option<&'static str> {
         ("dart/3.12.2", "x64") => include_str!("../profiles/struct/dart-3.12.2/dart_struct-x64.h"),
         ("dart/3.13.0", "arm64") => include_str!("../profiles/struct/dart-3.13.0/dart_struct-arm64.h"),
         ("dart/3.13.0", "x64") => include_str!("../profiles/struct/dart-3.13.0/dart_struct-x64.h"),
+        ("dart/3.14.0", "arm64") => include_str!("../profiles/struct/dart-3.14.0/dart_struct-arm64.h"),
+        ("dart/3.14.0", "x64") => include_str!("../profiles/struct/dart-3.14.0/dart_struct-x64.h"),
         ("dart/3.14.0-95.1.beta", "arm64") => include_str!("../profiles/struct/dart-3.14.0-95.1.beta/dart_struct-arm64.h"),
         ("dart/3.14.0-95.1.beta", "x64") => include_str!("../profiles/struct/dart-3.14.0-95.1.beta/dart_struct-x64.h"),
         ("dart/3.2.0", "arm64") => include_str!("../profiles/struct/dart-3.2.0/dart_struct-arm64.h"),

@@ -22,5 +22,6 @@
   "78da37fed6bf1489361a312568249f3f": "dart/3.11.6",
   "ace654289f5abc240509fc941453ebc5": "dart/3.12.2",
   "0451907c2eaa8467e848c0067bfe8ed4": "dart/3.13.0",
-  "7a1ea3f6f5cf1089a7f6e55d7f20dbfd": "dart/3.14.0-95.1.beta"
+  "7a1ea3f6f5cf1089a7f6e55d7f20dbfd": "dart/3.14.0-95.1.beta",
+  "6b959e9909a17b8e29b0663a6d99e646": "dart/3.14.0"
 }
